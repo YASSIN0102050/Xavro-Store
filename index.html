@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Xavro Store</title>
+<style>
+body{margin:0;font-family:tahoma;background:linear-gradient(180deg,#e6e0f8,#fff);color:#333}
+header{padding:20px;text-align:center;font-size:28px;font-weight:bold;color:#6a0dad}
+#products{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:20px;padding:20px;margin-right:320px}
+.product-card{border:1px solid #ccc;border-radius:12px;padding:10px;text-align:center;background:#f3f0f8;transition:transform 0.2s}
+.product-card:hover{transform:scale(1.05)}
+.product-card img{width:100%;border-radius:10px}
+button{padding:7px 12px;margin-top:10px;background:#6a0dad;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:bold;transition:opacity 0.2s}
+button:hover{opacity:0.85}
+#cart{position:fixed;right:10px;top:100px;width:320px;background:#fff;padding:15px;border:1px solid #6a0dad;border-radius:12px;max-height:80vh;overflow:auto;box-shadow:0 0 15px rgba(0,0,0,0.2)}
+#cart h3{margin-top:0;text-align:center;color:#6a0dad;font-weight:bold}
+.cart-item{margin-bottom:8px;border-bottom:1px solid #ccc;padding-bottom:5px}
+.cart-total{font-weight:bold;margin-top:10px;color:#6a0dad}
+select,input{margin-top:5px;padding:5px;border-radius:6px;border:1px solid #ccc;width:60px}
+footer{color:#fff;background:#6a0dad;text-align:center;padding:15px;margin-top:50px;border-top:3px solid #6a0dad;font-weight:bold}
+
+/* Popup */
+#offer-popup{position:fixed;top:20%;left:50%;transform:translateX(-50%);background:#6a0dad;color:#fff;padding:20px;border-radius:12px;box-shadow:0 0 20px rgba(0,0,0,0.3);z-index:999;display:none;text-align:center}
+#offer-popup button{background:#fff;color:#6a0dad;margin-top:10px}
+</style>
+</head>
+<body>
+
+<header>Xavro store</header>
+
+<section id="products"></section>
+
+<div id="cart">
+<h3>سلة المشتريات</h3>
+<div id="cart-items"></div>
+<div id="cart-total"></div>
+<a id="checkout-link" href="#" target="_blank"><button id="order-btn">اطلب الآن عبر واتساب</button></a>
+</div>
+
+<div id="offer-popup">
+<h3>🎉 العروض الخاصة 🎉</h3>
+<p>خصم 20% على أي طلب + شحن مجاني داخل القاهرة للطلبات من 2 قطعة فأكثر!</p>
+<button onclick="document.getElementById('offer-popup').style.display='none'">فهمت</button>
+</div>
+
+<footer>
+© 2025 Xavro Store - كل الحقوق محفوظة
+</footer>
+
+<script>
+const WHATSAPP_NUMBER = "201277140099";
+const PRODUCTS = [
+  {id:"p1",title:"تيشيرت شبابي 1",price:350,img:"https://picsum.photos/seed/1/300/300"},
+  {id:"p2",title:"تيشيرت شبابي 2",price:350,img:"https://picsum.photos/seed/2/300/300"},
+  {id:"p3",title:"تيشيرت شبابي 3",price:350,img:"https://picsum.photos/seed/3/300/300"},
+  {id:"p4",title:"تيشيرت شبابي 4",price:350,img:"https://picsum.photos/seed/4/300/300"},
+  {id:"p5",title:"تيشيرت شبابي 5",price:350,img:"https://picsum.photos/seed/5/300/300"},
+  {id:"p6",title:"تيشيرت شبابي 6",price:350,img:"https://picsum.photos/seed/6/300/300"}
+];
+
+let cart = [];
+
+function renderProducts(){
+  const container = document.getElementById("products");
+  container.innerHTML="";
+  PRODUCTS.forEach(p=>{
+    const div = document.createElement("div");
+    div.className="product-card";
+    div.innerHTML=`<img src="${p.img}" alt="${p.title}">
+      <h4>${p.title}</h4>
+      <select id="size-${p.id}">
+        <option value="S">S</option>
+        <option value="M" selected>M</option>
+        <option value="L">L</option>
+        <option value="XL">XL</option>
+      </select>
+      <input type="number" id="qty-${p.id}" value="1" min="1">
+      <br>
+      <button onclick="addToCart('${p.id}')">أضف إلى السلة</button>`;
+    container.appendChild(div);
+  });
+}
+
+function addToCart(id){
+  const p = PRODUCTS.find(x=>x.id===id);
+  const size = document.getElementById(`size-${id}`).value;
+  const qty = parseInt(document.getElementById(`qty-${id}`).value);
+  const idx = cart.findIndex(c=>c.id===id && c.size===size);
+  if(idx>=0) cart[idx].qty += qty;
+  else cart.push({id:p.id,title:p.title,price:p.price,size,qty});
+  renderCart();
+}
+
+function removeFromCart(index){
+  cart.splice(index,1);
+  renderCart();
+}
+
+function renderCart(){
+  const itemsDiv = document.getElementById("cart-items");
+  const totalDiv = document.getElementById("cart-total");
+  const checkoutLink = document.getElementById("checkout-link");
+  const orderBtn = document.getElementById("order-btn");
+  itemsDiv.innerHTML="";
+
+  if(cart.length===0){
+    orderBtn.disabled=true;
+    orderBtn.style.opacity=0.6;
+  } else {
+    orderBtn.disabled=false;
+    orderBtn.style.opacity=1;
+  }
+
+  let subtotal=0;
+  let totalItems=0;
+  cart.forEach((c,i)=>{
+    subtotal += c.price*c.qty;
+    totalItems += c.qty;
+    const div = document.createElement("div");
+    div.className="cart-item";
+    div.innerHTML=`${c.title} (${c.size}) x ${c.qty} - ${c.price*c.qty} ج.م
+      <button onclick="removeFromCart(${i})">إزالة</button>`;
+    itemsDiv.appendChild(div);
+  });
+
+  const discount = Math.floor(subtotal*0.2);
+  const shipping = totalItems>=2?0:(totalItems>0?50:0);
+  const total = subtotal - discount + shipping;
+
+  totalDiv.innerHTML=`
+    <div>المجموع: ${subtotal} ج.م</div>
+    <div>خصم 20%: -${discount} ج.م</div>
+    <div>الشحن: ${shipping===0 && totalItems>=2?"مجاني":"50 ج.م"}</div>
+    <div class="cart-total">الإجمالي: ${total} ج.م</div>
+  `;
+
+  let lines = ["أهلاً Xavro 👋، عايز أطلب المنتجات دي:"];
+  cart.forEach((i,idx)=>{
+    lines.push(`${idx+1}) ${i.title} - مقاس ${i.size} x ${i.qty} - ${i.price} ج.م`);
+  });
+  lines.push(`المجموع: ${subtotal} ج.م`);
+  lines.push(`خصم 20%: ${discount} ج.م`);
+  lines.push(`الشحن: ${shipping===0 && totalItems>=2?"مجاني":"50 ج.م"}`);
+  lines.push(`الإجمالي: ${total} ج.م`);
+  lines.push("الاسم: ___");
+  lines.push("العنوان: ___");
+  lines.push("ملاحظات: ___");
+  checkoutLink.href=`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
+}
+
+renderProducts();
+renderCart();
+
+// اظهار Popup عند فتح الصفحة
+window.onload = function(){document.getElementById('offer-popup').style.display='block';}
+</script>
+
+</body>
+</html>
